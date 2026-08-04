@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Smooly
+GenericName=Mouse Settings
+Comment=Momentum scrolling, button remapping and gestures
+Exec=smooly
+Icon=com.broisnischal.Smooly
+Terminal=false
+Categories=Settings;HardwareSettings;GTK;
+Keywords=mouse;scroll;scrolling;gesture;pointer;wheel;momentum;
+StartupNotify=true
+StartupWMClass=com.broisnischal.Smooly
