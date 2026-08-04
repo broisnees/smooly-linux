@@ -1,0 +1,19 @@
+[package]
+name = "smoolyd"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+evdev = "0.13"
+libc = "0.2.189"
+serde = { workspace = true, features = ["derive"] }
+smithay-client-toolkit = "0.19"
+smooly-config = { version = "0.1.0", path = "../smooly-config" }
+toml.workspace = true
+wayland-client = "0.31"
+
+[dev-dependencies]
+evdev = "0.13"
