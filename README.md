@@ -201,6 +201,11 @@ cargo test                              # 35 unit tests: physics, config, gestur
 cargo test --release -- --ignored       # 3 end-to-end: uinput in, smoothed stream out
 ```
 
+The daemon needs no system libraries — the evdev crate is pure Rust and
+`/dev/uinput` is opened at runtime, not linked against. Only the settings app has
+build dependencies: GTK 4.12+ and libadwaita 1.4+ (`gtk4 libadwaita` on Arch,
+`libgtk-4-dev libadwaita-1-dev` on Debian and Ubuntu).
+
 The end-to-end test creates a synthetic mouse, injects exactly one detent and reads
 what comes out of the virtual pointer. On this machine that is 32 emissions totalling
 150 units with a decelerating tail — a glide, not a jump. That is the test worth

@@ -1,18 +1,49 @@
 name: ci
-on: [push, pull_request]
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
+  # rustfmt needs no system libraries, so it fails fast on its own rather than
+  # waiting behind an apt install and a cold cargo build.
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: clippy, rustfmt
+          components: clippy
       - uses: Swatinem/rust-cache@v2
-      - run: sudo apt-get update && sudo apt-get install -y libudev-dev
-      - run: cargo fmt --check
+
+      # Only the settings app needs anything from the system: it links GTK 4.12+
+      # and libadwaita 1.4+. The daemon does not — the evdev crate is pure Rust,
+      # and /dev/uinput is opened at runtime, not linked against.
+      - name: Install GTK
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y libgtk-4-dev libadwaita-1-dev
+
       - run: cargo clippy --all-targets -- -D warnings
-      # The loopback tests need /dev/uinput and are #[ignore]d, so this is the
-      # physics, config and rendering suite.
-      - run: cargo test
+
+      # The loopback tests drive a real uinput device and are #[ignore]d, so this
+      # is the physics, config, gesture and rendering suite. Run them on a machine
+      # with /dev/uinput: cargo test --release -- --ignored
+      - run: cargo test --workspace
