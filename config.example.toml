@@ -1,0 +1,102 @@
+# smooly — ~/.config/smooly/config.toml
+#
+# Every value below is the default; delete anything you don't want to change.
+# `smoolyctl reload` applies edits without restarting. A file that fails to parse
+# is rejected and the running config is kept, so a typo can't leave you mouseless.
+#
+# Deliberately NOT here, because Linux already does it better than an app could:
+#   pointer speed / acceleration -> hyprland.conf  input { sensitivity, accel_profile }
+#   cursor theme and size        -> hyprctl setcursor / XCURSOR_THEME
+#   touchpad scrolling           -> libinput already does this properly
+
+enabled = true
+
+[scroll]
+# off | low | medium | high | very-high | buttery
+smoothness = "high"
+# low | medium | high  — distance travelled per detent
+speed = "medium"
+# off | low | medium | high  — builds with *sustained* fast scrolling, so a quick
+# flick doesn't overshoot
+accel = "medium"
+# natural (reversed) vertical direction
+natural = false
+# smooth the horizontal (tilt) wheel too
+horizontal = true
+# Shift + wheel scrolls sideways
+shift_horizontal = true
+# slow | medium | fast
+horizontal_speed = "medium"
+
+# What a modifier does to the wheel:
+#   native   — leave the modifier alone (Ctrl+wheel keeps zooming) and pass the
+#              detent through UNSMOOTHED, because smoothing a zoom turns one step
+#              into a dozen
+#   turbo    — scroll far        precise — scroll slowly        sideways
+ctrl = "native"
+alt = "native"
+
+[shake]
+# Wiggle the mouse to find the pointer.
+enabled = true
+# halo        — a soft ring drawn over everything (wlr-layer-shell)
+# zoom        — animate Hyprland's own cursor:zoom_factor, no overlay surface
+# cursor-size — swap the cursor theme up a size via hyprctl setcursor, and back
+effect = "halo"
+factor = 2.9
+min_dx = 6
+window_ms = 600
+min_reversals = 3
+hold_ms = 900
+# only used by effect = "cursor-size"; empty means $XCURSOR_THEME
+cursor_theme = ""
+
+[pointer]
+# Pointer speed multiplier while a button bound to drag = "precision" is held.
+precision_factor = 0.35
+
+[exclude]
+# Hyprland window classes smooly leaves completely alone — no smoothing, no remaps.
+# Games and anything with its own raw-input handling want the untouched hardware
+# wheel. A trailing * matches a prefix.
+classes = ["gamescope", "steam_app_*"]
+
+[devices]
+# Empty `include` means every mouse. Names are matched as case-insensitive
+# substrings of the evdev name — see `smoolyd --list-devices`.
+include = []
+ignore = []
+
+# ---------------------------------------------------------------------------
+# Buttons. One [[button]] block per physical button; `on` is middle, back or
+# forward. The primary and secondary buttons are not mappable on purpose — you can
+# never lock yourself out of your own desktop.
+#
+# Actions:
+#   none · default (keep native) · middle · copy · paste · back · forward
+#   workspace-left · workspace-right · overview · show-desktop
+#   next-track · prev-track · play-pause · volume-up · volume-down · mute
+#   keys:CTRL+SHIFT+T · text:some literal string · exec:any shell command
+#
+#   scroll (wheel while held): none · horizontal · zoom · fast
+#   drag   (move while held):  none · pan · grab · workspace · navigate
+#                              precision · gesture
+#
+# A button whose only mapping is `click` fires on the PRESS rather than the
+# release — there is nothing else it could still become, so waiting would only
+# make it feel late.
+# ---------------------------------------------------------------------------
+
+# [[button]]
+# on = "back"
+# click = "back"
+# double = "keys:CTRL+SHIFT+T"
+# hold = "copy"
+# drag = "gesture"
+# gestures = { up = "overview", down = "show-desktop", left = "workspace-left", right = "workspace-right" }
+
+# [[button]]
+# on = "middle"
+# click = "default"
+# drag = "grab"
+# scroll = "horizontal"
