@@ -146,6 +146,8 @@ fn list_devices(cfg: &Config) -> Result<()> {
         let kind = if devices::is_mouse(&dev) {
             if devices::wanted(&dev, cfg) {
                 "mouse    (will grab)"
+            } else if devices::is_virtual(&dev) {
+                "mouse    (virtual, left alone)"
             } else {
                 "mouse    (filtered out)"
             }

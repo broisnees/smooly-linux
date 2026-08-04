@@ -11,7 +11,9 @@
 use evdev::{
     uinput::VirtualDevice, AttributeSet, Device, EventType, InputEvent, KeyCode, RelativeAxisCode,
 };
+use std::collections::HashSet;
 use std::io::Write;
+use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -53,10 +55,20 @@ fn source_device() -> VirtualDevice {
         .unwrap()
 }
 
-fn find(name: &str) -> Option<Device> {
+/// Device nodes already advertising `name`. A real daemon may well be running on
+/// this machine, and its virtual pointer is called exactly the same thing — so the
+/// tests have to wait for a node that was not there before, not merely for the name.
+fn nodes_named(name: &str) -> HashSet<PathBuf> {
     evdev::enumerate()
+        .filter(|(_, d)| d.name() == Some(name))
+        .map(|(p, _)| p)
+        .collect()
+}
+
+fn new_node_named(name: &str, before: &HashSet<PathBuf>) -> Option<Device> {
+    evdev::enumerate()
+        .find(|(p, d)| d.name() == Some(name) && !before.contains(p))
         .map(|(_, d)| d)
-        .find(|d| d.name() == Some(name))
 }
 
 fn wait_for<T>(what: &str, secs: u64, mut f: impl FnMut() -> Option<T>) -> T {
@@ -95,6 +107,7 @@ fn one_detent_becomes_a_smooth_glide() {
     .unwrap();
     drop(cfg);
 
+    let existing = nodes_named(SINK);
     let mut src = source_device();
     let _daemon = Daemon(
         Command::new(env!("CARGO_BIN_EXE_smoolyd"))
@@ -194,6 +207,7 @@ fn motion_and_buttons_pass_straight_through() {
     )
     .unwrap();
 
+    let existing = nodes_named(SINK);
     let mut src = source_device();
     let _daemon = Daemon(
         Command::new(env!("CARGO_BIN_EXE_smoolyd"))
@@ -251,4 +265,77 @@ fn motion_and_buttons_pass_straight_through() {
         "pointer motion must be forwarded untouched"
     );
     assert_eq!(clicks, 1, "the primary button must reach the compositor");
+}
+
+#[test]
+#[ignore = "needs /dev/uinput"]
+fn other_peoples_virtual_pointers_are_left_alone() {
+    // Without an explicit `include`, a uinput device is somebody else's synthetic
+    // input — remote desktop, automation, an on-screen control. Grabbing it would
+    // smooth events that were already exactly what that tool meant to send, and two
+    // such daemons would feed each other.
+    let tmp = std::env::temp_dir().join(format!("smooly-virt-{}", std::process::id()));
+    std::fs::create_dir_all(&tmp).unwrap();
+
+    // Name every real mouse on this machine in `ignore`, so the only device left for
+    // the daemon to consider is the synthetic one under test — and so running the
+    // suite never briefly takes over the mouse of whoever is running it.
+    let real: Vec<String> = evdev::enumerate()
+        .filter(|(_, d)| d.physical_path().is_some_and(|p| !p.is_empty()))
+        .filter_map(|(_, d)| d.name().map(str::to_string))
+        .collect();
+    let ignore = real
+        .iter()
+        .map(|n| format!("{n:?}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let cfg_path = tmp.join("config.toml");
+    std::fs::write(
+        &cfg_path,
+        format!("[shake]\nenabled = false\n[devices]\nignore = [{ignore}]\n"),
+    )
+    .unwrap();
+
+    let existing = nodes_named(SINK);
+    let mut src = source_device();
+    let _daemon = Daemon(
+        Command::new(env!("CARGO_BIN_EXE_smoolyd"))
+            .arg("--config")
+            .arg(&cfg_path)
+            .env("XDG_RUNTIME_DIR", &tmp)
+            .env_remove("HYPRLAND_INSTANCE_SIGNATURE")
+            .stdout(Stdio::null())
+            .spawn()
+            .expect("start smoolyd"),
+    );
+
+    let mut sink = wait_for("this daemon's virtual pointer", 10, || {
+        new_node_named(SINK, &existing)
+    });
+    sink.set_nonblocking(true).unwrap();
+    std::thread::sleep(Duration::from_secs(5));
+    while sink.fetch_events().map(|it| it.count()).unwrap_or(0) > 0 {}
+
+    src.emit(&[
+        InputEvent::new(EventType::RELATIVE.0, RelativeAxisCode::REL_WHEEL.0, 1),
+        InputEvent::new(
+            EventType::RELATIVE.0,
+            RelativeAxisCode::REL_WHEEL_HI_RES.0,
+            120,
+        ),
+        InputEvent::new(EventType::RELATIVE.0, RelativeAxisCode::REL_X.0, 25),
+    ])
+    .unwrap();
+
+    let mut seen = 0;
+    let deadline = Instant::now() + Duration::from_millis(1500);
+    while Instant::now() < deadline {
+        if let Ok(events) = sink.fetch_events() {
+            seen += events
+                .filter(|e| e.event_type() == EventType::RELATIVE)
+                .count();
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(seen, 0, "an ungrabbed device must not be re-emitted at all");
 }

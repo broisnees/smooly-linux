@@ -103,6 +103,15 @@ pub fn is_keyboard(dev: &Device) -> bool {
         .is_some_and(|k| k.contains(KeyCode::KEY_LEFTCTRL) || k.contains(KeyCode::KEY_LEFTSHIFT))
 }
 
+/// A device created through `/dev/uinput` rather than by real hardware.
+///
+/// uinput leaves `EVIOCGPHYS` empty — there is no bus path to report — while every
+/// physical mouse names its port. Bus type does not work for this: uinput defaults
+/// to `BUS_USB`, so the virtual and the real look identical there.
+pub fn is_virtual(dev: &Device) -> bool {
+    dev.physical_path().is_none_or(str::is_empty)
+}
+
 fn name_matches(dev: &Device, needles: &[String]) -> bool {
     let name = dev.name().unwrap_or_default().to_ascii_lowercase();
     needles
@@ -111,11 +120,20 @@ fn name_matches(dev: &Device, needles: &[String]) -> bool {
 }
 
 /// Should this mouse be grabbed, given the `[devices]` filters?
+///
+/// Other people's virtual pointers are left alone by default. A synthetic wheel
+/// event is already exactly what some other tool meant to send — remote desktop,
+/// automation, an on-screen control — and smoothing it is at best wrong and at
+/// worst a feedback loop between two daemons. Naming one in `include` overrides
+/// this, which is also how the loopback tests drive a synthetic mouse.
 pub fn wanted(dev: &Device, cfg: &Config) -> bool {
     if name_matches(dev, &cfg.devices.ignore) {
         return false;
     }
-    cfg.devices.include.is_empty() || name_matches(dev, &cfg.devices.include)
+    if !cfg.devices.include.is_empty() {
+        return name_matches(dev, &cfg.devices.include);
+    }
+    !is_virtual(dev)
 }
 
 /// Every readable `/dev/input/event*`, newest scan each call (this is also how
