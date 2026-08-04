@@ -1,0 +1,20 @@
+[Unit]
+Description=smooly — momentum scrolling and mouse gestures
+Documentation=https://github.com/broisnischal/smooly-linux
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/smoolyd
+ExecReload=/usr/bin/smoolyctl reload
+Restart=on-failure
+RestartSec=2
+# The daemon holds an EVIOCGRAB on your mice. If it wedges, systemd killing it
+# releases the grab (the kernel drops it when the fd closes), so the mouse always
+# comes back.
+TimeoutStopSec=5
+Slice=session.slice
+
+[Install]
+WantedBy=graphical-session.target

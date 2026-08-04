@@ -1,0 +1,7 @@
+# Let members of the `input` group create virtual devices, so smoolyd runs as you
+# and not as root. Most distributions already ship an ACL that does this; install
+# this file only if `smoolyd` reports it cannot open /dev/uinput.
+#
+#   sudo cp 99-smooly-uinput.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+KERNEL=="uinput", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"
