@@ -48,6 +48,10 @@ fn serve(stream: UnixStream, shared: &Arc<Shared>) -> Result<()> {
 fn handle(cmd: &str, shared: &Arc<Shared>) -> String {
     match cmd {
         "status" => status(shared),
+        // One word, for the settings app polling twice a second: parsing the
+        // human-readable `status` block would make its layout an API.
+        "state" => state(shared).into(),
+        "focused" => shared.focused.lock().unwrap().clone(),
         "pause" => {
             shared.paused.store(true, Ordering::Relaxed);
             "paused".into()
@@ -74,15 +78,26 @@ fn handle(cmd: &str, shared: &Arc<Shared>) -> String {
         }
         "" => String::new(),
         other => format!(
-            "error: unknown command {other:?} (try: status pause resume toggle reload devices)"
+            "error: unknown command {other:?} \
+             (try: status state focused pause resume toggle reload devices)"
         ),
+    }
+}
+
+/// The single word the GUI keys its interface off.
+fn state(shared: &Arc<Shared>) -> &'static str {
+    if shared.paused.load(Ordering::Relaxed) {
+        "paused"
+    } else if shared.cfg.read().unwrap().enabled {
+        "running"
+    } else {
+        "disabled"
     }
 }
 
 fn status(shared: &Arc<Shared>) -> String {
     let cfg = shared.cfg.read().unwrap();
     let grabbed = shared.grabbed.lock().unwrap();
-    let paused = shared.paused.load(Ordering::Relaxed);
     let class = shared.focused.lock().unwrap().clone();
     let excluded = shared.excluded.load(Ordering::Relaxed);
     format!(
@@ -94,13 +109,7 @@ fn status(shared: &Arc<Shared>) -> String {
          focused     {}{}\n\
          buttons     {}\n\
          devices     {}",
-        if paused {
-            "paused"
-        } else if cfg.enabled {
-            "running"
-        } else {
-            "disabled in config"
-        },
+        state(shared),
         cfg.scroll.smoothness,
         cfg.scroll.speed,
         cfg.scroll.accel,
