@@ -1,0 +1,40 @@
+# Maintainer: Nischal Dahal <nischal.dahal@aitc.ai>
+pkgname=smooly
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Momentum scrolling and mouse gestures for Hyprland"
+arch=('x86_64' 'aarch64')
+url="https://github.com/broisnischal/smooly-linux"
+license=('MIT')
+depends=('hyprland' 'gtk4' 'libadwaita')
+makedepends=('rust' 'cargo')
+backup=()
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "smooly-linux-$pkgver"
+  cargo build --release --locked
+}
+
+check() {
+  cd "smooly-linux-$pkgver"
+  cargo test --release --locked
+}
+
+package() {
+  cd "smooly-linux-$pkgver"
+  install -Dm755 target/release/smoolyd   "$pkgdir/usr/bin/smoolyd"
+  install -Dm755 target/release/smoolyctl "$pkgdir/usr/bin/smoolyctl"
+  install -Dm755 target/release/smooly    "$pkgdir/usr/bin/smooly"
+  install -Dm644 packaging/com.broisnischal.Smooly.desktop \
+    "$pkgdir/usr/share/applications/com.broisnischal.Smooly.desktop"
+  install -Dm644 packaging/com.broisnischal.Smooly.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/com.broisnischal.Smooly.svg"
+  install -Dm644 packaging/smooly.service \
+    "$pkgdir/usr/lib/systemd/user/smooly.service"
+  install -Dm644 config.example.toml \
+    "$pkgdir/usr/share/smooly/config.example.toml"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 LICENSE   "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
