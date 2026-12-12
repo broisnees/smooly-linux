@@ -1,9 +1,16 @@
+> [!IMPORTANT]
+> **This repository is archived. smooly for Linux now lives in the main smooly repo:
+> [github.com/panelab/smooly](https://github.com/panelab/smooly)**, one app for Linux,
+> Windows and macOS that is maintained and released there. Download the latest Linux
+> AppImage from [its releases](https://github.com/panelab/smooly/releases); your settings
+> from this version are imported on first run.
+
 # smooly for Linux
 
 **Momentum scrolling and mouse gestures for Hyprland.** A user-space daemon that
 grabs your mouse at the evdev layer, runs its wheel through the same hybrid
-cruise→drag physics as [smooly for Windows](https://github.com/broisnischal/smooly)
-and [Mac Mouse Fix](https://github.com/noah-nuebling/mac-mouse-fix), and re-emits it
+cruise→drag physics as [smooly for Windows](https://github.com/panelab/smooly)
+and other mouse utilities, and re-emits it
 high-resolution on a virtual pointer.
 
 No root. No kernel module. No compositor patch.
@@ -47,8 +54,7 @@ v'(t) = -a · v(t)^b
 after a short constant-speed cruise, with the split chosen per detent so the two
 phases land exactly on the owed distance. Sustained scrolling keeps accelerating from
 the speed already on the axis instead of restarting; a direction change resets it
-instantly. Those constants come from Mac Mouse Fix's `ScrollConfig.swift` and
-transfer without conversion, because `REL_WHEEL_HI_RES` uses the same 120 units per
+instantly. The constants transfer between platforms without conversion, because `REL_WHEEL_HI_RES` uses the same 120 units per
 detent that Windows uses for `WHEEL_DELTA`.
 
 And shake-to-locate, which nothing on wlroots has.
@@ -163,7 +169,7 @@ buttons deliberately are not, so no config can lock you out of your desktop. Eac
 gets click / double / triple / hold, plus wheel-while-held and drag-while-held. A
 button whose *only* mapping is a click fires on the **press** rather than the
 release — there is nothing else it could still become, so waiting only makes it late.
-That is Mac Mouse Fix's rule and it is most of why a remap feels instant.
+That rule is most of why a remap feels instant.
 
 **Two things work better here than on Windows.** Because the daemon owns the device,
 `drag = "precision"` slows the pointer by scaling raw deltas instead of poking a

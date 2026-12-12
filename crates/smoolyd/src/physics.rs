@@ -1,6 +1,6 @@
 //! Hybrid cruise→drag scroll physics — a direct port of smooly's Windows engine
 //! (`smooth.cpp`: `dragDistance` / `queueScroll` / `launchInertia` / `pay`), which
-//! in turn follows Mac Mouse Fix's `HybridCurve`.
+//! in turn follows `HybridCurve`.
 //!
 //! A notch first CRUISES at a constant speed, then hands off to a drag curve
 //!

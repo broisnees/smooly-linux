@@ -294,7 +294,7 @@ impl Engine {
         }
         let mut press = Press::new(b, code, now);
 
-        // Mac Mouse Fix fires a click as early as it possibly can. If nothing else
+        // smooly fires a click as early as it possibly can. If nothing else
         // hangs off this button — no higher click level, nothing on hold, drag or
         // scroll — there is nothing left to wait for, so act on the press. That is
         // the difference between a remap that feels instant and one a beat behind.
@@ -347,7 +347,7 @@ impl Engine {
             return Ok(true);
         }
 
-        // Mac Mouse Fix's ClickCycle: presses landing within DBL of each other raise
+        // ClickCycle: presses landing within DBL of each other raise
         // the click level. The level is capped by the highest one this button
         // actually has mapped, and AT that cap the action fires immediately — there
         // is nothing higher left to wait for. Below the cap we defer.
